@@ -1,0 +1,77 @@
+services:
+  db_test:
+    image: postgres:16-alpine
+    container_name: postgres-pr-test
+    # Не перезапускаем автоматически, так как это тестовое окружение
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      # Важно: используем отдельное имя БД для изоляции
+      POSTGRES_DB: pr_service_test
+    volumes:
+      # Отдельный том для тестовой БД
+      - pr_test_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+    networks:
+      - test-network
+
+  migrator_test:
+    image: kukymbr/goose-docker:3.24.2
+    container_name: migrator-pr-test
+    command: up
+    depends_on:
+      db_test:
+        condition: service_healthy
+    environment:
+      GOOSE_DRIVER: postgres
+      # Строка подключения к тестовой БД
+      GOOSE_DBSTRING: host=db_test port=5432 user=${DB_USER} password=${DB_PASSWORD} dbname=pr_service_test sslmode=disable
+      GOOSE_MIGRATION_DIR: /migrations
+    env_file:
+      - .env
+    volumes:
+      - ./migrations:/migrations
+    networks:
+      - test-network
+    healthcheck:
+      test: ["CMD", "sh", "-c", "exit 0"]
+      interval: 1s
+      timeout: 1s
+      retries: 1
+
+  backend_test:
+    build: .
+    command: ./prservice
+    container_name: prservice-test
+    ports:
+      # Выставляем наружу порт 8081
+      - "8081:8081"
+    depends_on:
+      db_test:
+        condition: service_healthy
+      migrator_test:
+        condition: service_completed_successfully
+    environment:
+      # Настройки для подключения к тестовой БД и порта
+      DB_HOST: db_test
+      DB_PORT: 5432
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: pr_service_test
+      HTTP_ADDRESS: :8081 # Запускаем на другом порту внутри контейнера
+    env_file:
+      - .env
+    networks:
+      - test-network
+
+networks:
+  test-network:
+    driver: bridge
+
+volumes:
+  pr_test_data:

@@ -29,13 +29,13 @@ func (s *Service) CreateTeam(ctx context.Context, req dto.CreateTeamRequest) (*m
 		return nil, ErrMembersEmpty
 	}
 	// Parse member IDs to UUIDs
-	members := make([]MemberData, 0, len(req.Members))
+	members := make([]models.MemberData, 0, len(req.Members))
 	for _, m := range req.Members {
 		userUUID, err := uuid.Parse(m.UserID)
 		if err != nil {
 			return nil, fmt.Errorf("invalid user_id format for user %s: %w", m.UserID, err)
 		}
-		members = append(members, MemberData{
+		members = append(members, models.MemberData{
 			UserID:   userUUID,
 			Username: m.Username,
 			IsActive: m.IsActive,

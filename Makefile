@@ -59,3 +59,24 @@ clean:
 	rm -rf bin/
 	$(DOCKER_COMPOSE) down -v --remove-orphans
 	docker system prune -f
+
+# Запустить интеграционные тесты
+integration-test-win:
+	@echo "Starting integration test environment..."
+	$(DOCKER_COMPOSE) -f docker-compose.integration.yml down -v
+	$(DOCKER_COMPOSE) -f docker-compose.integration.yml up --build -d
+	@echo "Waiting 5s for backend_test service (http://localhost:8081) to be ready..."
+	timeout /t 5 /nobreak > nul
+	cmd /C "set HTTP_ADDRESS=:8081 && go test -v ./integration_test"
+	@echo "Stopping integration test environment..."
+	$(DOCKER_COMPOSE) -f docker-compose.integration.yml down -v
+
+integration-test:
+	@echo "Starting integration test environment..."
+	$(DOCKER_COMPOSE) -f docker-compose.integration.yml down -v
+	$(DOCKER_COMPOSE) -f docker-compose.integration.yml up --build -d
+	@echo "Waiting 5s for backend_test service (http://localhost:8081) to be ready..."
+	sleep 5
+	HTTP_ADDRESS=:8081 go test -v ./integration_test
+	@echo "Stopping integration test environment..."
+	$(DOCKER_COMPOSE) -f docker-compose.integration.yml down -v

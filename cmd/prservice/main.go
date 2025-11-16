@@ -42,7 +42,7 @@ func main() {
 	repoUser := userRepo.New(db, logger)
 	repoPR := prRepo.New(db, logger)
 
-	serviceTeam := teamService.New(repoUser, repoTeam, logger)
+	serviceTeam := teamService.New(repoTeam, repoUser, logger)
 	serviceUser := userService.New(repoUser, logger)
 	servicePR := prService.New(repoPR, repoUser, logger)
 

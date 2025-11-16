@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"github.com/K1la/avito-tech-internship/internal/models"
-	teamService "github.com/K1la/avito-tech-internship/internal/service/team"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -69,7 +68,7 @@ func (r *Postgres) GetByName(ctx context.Context, teamName string) (*models.Team
 }
 
 // CreateWithMembers creates a team and upserts all members in a transaction
-func (r *Postgres) CreateWithMembers(ctx context.Context, teamName string, members []teamService.MemberData) (*models.Team, error) {
+func (r *Postgres) CreateWithMembers(ctx context.Context, teamName string, members []models.MemberData) (*models.Team, error) {
 	// Start transaction
 	tx, err := r.db.Begin(ctx)
 	if err != nil {

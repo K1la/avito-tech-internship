@@ -9,12 +9,12 @@ import (
 )
 
 type Service struct {
-	users RepoUser
 	teams RepoTeam
+	users RepoUser
 	log   zerolog.Logger
 }
 
-func New(u RepoUser, t RepoTeam, l zerolog.Logger) *Service {
+func New(t RepoTeam, u RepoUser, l zerolog.Logger) *Service {
 	return &Service{
 		users: u,
 		teams: t,
@@ -25,14 +25,8 @@ func New(u RepoUser, t RepoTeam, l zerolog.Logger) *Service {
 type RepoTeam interface {
 	Exists(ctx context.Context, teamName string) (bool, error)
 	Create(ctx context.Context, teamName string) (*models.Team, error)
-	CreateWithMembers(ctx context.Context, teamName string, members []MemberData) (*models.Team, error)
+	CreateWithMembers(ctx context.Context, teamName string, members []models.MemberData) (*models.Team, error)
 	GetByName(ctx context.Context, teamName string) (*models.Team, error)
-}
-
-type MemberData struct {
-	UserID   uuid.UUID
-	Username string
-	IsActive bool
 }
 
 type RepoUser interface {

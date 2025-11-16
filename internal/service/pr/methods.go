@@ -178,9 +178,14 @@ func (s *Service) ReassignReviewer(ctx context.Context, req dto.ReassignReviewer
 		}
 	}
 
-	secondReviewerUUID, err := uuid.Parse(secondReviewerID)
-	if err != nil {
-		return nil, "", fmt.Errorf("invalid secondReviewerID format: %w", err)
+	excludedUserUUIDs := make([]uuid.UUID, 0, 4)
+
+	if secondReviewerID != "" {
+		secondReviewerUUID, err := uuid.Parse(secondReviewerID)
+		if err != nil {
+			return nil, "", fmt.Errorf("invalid secondReviewerID format: %w", err)
+		}
+		excludedUserUUIDs = append(excludedUserUUIDs, secondReviewerUUID)
 	}
 
 	oldUserIDUUID, err := uuid.Parse(oldUser.ID)
@@ -192,8 +197,9 @@ func (s *Service) ReassignReviewer(ctx context.Context, req dto.ReassignReviewer
 	if err != nil {
 		return nil, "", fmt.Errorf("invalid author.ID format: %w", err)
 	}
+	excludedUserUUIDs = append(excludedUserUUIDs, oldUserIDUUID, authorUUID)
 
-	candidates, err := s.users.GetActiveInTeam(ctx, oldUser.TeamName, []uuid.UUID{authorUUID, oldUserIDUUID, secondReviewerUUID})
+	candidates, err := s.users.GetActiveInTeam(ctx, oldUser.TeamName, excludedUserUUIDs)
 	if err != nil {
 		return nil, "", err
 	}
