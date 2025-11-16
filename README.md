@@ -95,3 +95,173 @@ make up
 | **API-спецификация**            | Предоставлен файл `openapi.yml`.                                                                                                                                        |
 | **Интеграционное тестирование** | Реализовано интеграционное тестирование (integration_test.go), покрывающее основной сценарий (PullRequestFlow) и проверки ошибок. Тесты запускаются в изолированном окружении (docker-compose.integration.yml).                                                                                                                                                           |
 
+## 💡 Примеры HTTP-запросов (Postman/cURL)
+
+Ниже приведены основные запросы для проверки работы сервиса. Используйте `http://localhost:8080` при запуске через `make up`.
+
+### 1\. Создание команды с участниками
+
+Создаем команду `paymentsv2` с активными (Frank, Grace, Ian) и одним пользователем для деактивации (Henry).
+
+**POST** `http://localhost:8080/team/add`
+
+```json
+{
+    "team_name": "paymentsv2",
+    "members": [
+        {
+            "user_id": "550e8400-e29b-41d4-a716-446655440015",
+            "username": "Author",
+            "is_active": true
+        },
+        {
+            "user_id": "550e8400-e29b-41d4-a716-446655440016",
+            "username": "Frank",
+            "is_active": true
+        },
+        {
+            "user_id": "550e8400-e29b-41d4-a716-446655440017",
+            "username": "Grace",
+            "is_active": true
+        },
+        {
+            "user_id": "550e8400-e29b-41d4-a716-446655440018",
+            "username": "Henry",
+            "is_active": true
+        },
+        {
+            "user_id": "550e8400-e29b-41d4-a716-446655440019",
+            "username": "Ian",
+            "is_active": true
+        }
+    ]
+}
+```
+
+### 2\. Деактивация пользователя
+
+Сделаем **Henry** неактивным. Он больше не сможет быть назначен ревьювером.
+
+**POST** `http://localhost:8080/users/setIsActive`
+
+**JSON Request:**
+
+```json
+{
+    "user_id": "550e8400-e29b-41d4-a716-446655440018",
+    "is_active": false
+}
+```
+
+**Ожидаемый Response 200 OK:**
+
+```json
+{
+    "user": {
+        "user_id": "550e8400-e29b-41d4-a716-446655440018",
+        "username": "Henry",
+        "team_name": "paymentsv2",
+        "is_active": false
+    }
+}
+```
+
+### 3\. Создание Pull Request
+
+PR от **Author**. Ревьюеры будут выбраны случайно из активных членов: **Frank**, **Grace**, **Ian**.
+
+**POST** `http://localhost:8080/pullRequest/create`
+
+**JSON Request:**
+
+```json
+{
+  "pull_request_id": "550e8400-e29b-41d4-a716-446655440105",
+  "pull_request_name": "paymentsv2.4: New Feature",
+  "author_id": "550e8400-e29b-41d4-a716-446655440015"
+}
+```
+
+**Ожидаемый Response 201 Created (Пример):**
+
+```json
+{
+    "pr": {
+        "pull_request_id": "550e8400-e29b-41d4-a716-446655440105",
+        "pull_request_name": "paymentsv2.4: New Feature",
+        "author_id": "550e8400-e29b-41d4-a716-446655440015",
+        "status": "OPEN",
+        "assigned_reviewers": [
+            "550e8400-e29b-41d4-a716-446655440017", // Grace
+            "550e8400-e29b-41d4-a716-446655440019"  // Ian
+        ]
+    }
+}
+```
+
+### 4\. Переназначение ревьювера
+
+Заменим ревьювера **Grace** (`550e8400-e29b-41d4-a716-446655440017`) на другого активного кандидата из той же команды (Frank или Henry, если его активировали).
+
+**POST** `http://localhost:8080/pullRequest/reassign`
+
+**JSON Request:**
+
+```json
+{
+  "pull_request_id": "550e8400-e29b-41d4-a716-446655440105",
+  "old_user_id": "550e8400-e29b-41d4-a716-446655440017" // ID Grace
+}
+```
+
+### 5\. Слияние (Merge) Pull Request
+
+**POST** `http://localhost:8080/pullRequest/merge`
+
+**JSON Request:**
+
+```json
+{
+  "pull_request_id": "550e8400-e29b-41d4-a716-446655440105"
+}
+```
+
+**Ожидаемый Response 200 OK:**
+
+```json
+{
+    "pr": {
+        "pull_request_id": "550e8400-e29b-41d4-a716-446655440105",
+        "pull_request_name": "paymentsv2.4: New Feature",
+        "author_id": "550e8400-e29b-41d4-a716-446655440015",
+        "status": "MERGED",
+        "assigned_reviewers": [
+            "...",
+            "..."
+        ],
+        "mergedAt": "2025-11-16T15:25:33Z"
+    }
+}
+```
+
+### 6\. Получение PR, назначенных пользователю
+
+Проверим PR для **Frank**.
+
+**GET** `http://localhost:8080/users/getReview?user_id=550e8400-e29b-41d4-a716-446655440016`
+
+*(Ожидаемый ответ 200 OK)*
+
+```json
+{
+    "user_id": "550e8400-e29b-41d4-a716-446655440016",
+    "pull_requests": [
+        {
+            "pull_request_id": "550e8400-e29b-41d4-a716-446655440105",
+            "pull_request_name": "paymentsv2.4: New Feature",
+            "author_id": "550e8400-e29b-41d4-a716-446655440015",
+            "status": "MERGED"
+        }
+    ]
+}
+```
