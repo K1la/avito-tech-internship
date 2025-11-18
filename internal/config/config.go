@@ -3,10 +3,8 @@ package config
 import (
 	"strings"
 
-	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
-
 	"github.com/joho/godotenv"
+	"github.com/rs/zerolog"
 	"github.com/spf13/viper"
 )
 
@@ -22,8 +20,8 @@ func Init(lg zerolog.Logger) *Config {
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 
 	bindEnvVars(v)
-	log.Debug().Interface("viper", v).Msg("loaded viper env")
-	log.Debug().Msgf("loaded viper env=%+v", v)
+	//log.Debug().Interface("viper", v).Msg("loaded viper env")
+	//log.Debug().Msgf("loaded viper env=%+v", v)
 	var cfg Config
 	if err := v.Unmarshal(&cfg); err != nil {
 		lg.Panic().Err(err).Msg("could not unmarshal environment config")

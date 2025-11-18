@@ -34,8 +34,8 @@ func main() {
 	logger.Info().Msg("Starting golang service")
 
 	cfg := config.Init(logger)
-	logger.Info().Interface("cfg", cfg).Msg("cfg in main")
-	logger.Debug().Interface("cfg", cfg).Msg("cfg in main")
+	//logger.Info().Interface("cfg", cfg).Msg("cfg in main")
+	//logger.Debug().Interface("cfg", cfg).Msg("cfg in main")
 	db := repository.NewDB(cfg, logger)
 
 	repoTeam := teamRepo.New(db, logger)
